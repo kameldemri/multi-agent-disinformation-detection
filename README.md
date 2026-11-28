@@ -29,6 +29,55 @@ The implemented system consists of two trained machine learning agents, one dete
 
 Agent 3 uses only `fake_news_probability` and `bot_probability` for its decision. The LLM can only write the explanation; it cannot change the decision or risk score.
 
+## Runtime Communication
+
+The three logical roles are separate:
+
+| Part | Docker service | Role |
+|---|---|---|
+| Coordinator | `coordinator` | Public API, validation, orchestration, response aggregation |
+| Agent 3 | `agent3` | Deterministic final decision and risk calculation |
+| LLM | optional `llm` container or hosted API | Optional explanation writer called only by Agent 3 |
+
+The coordinator does not make ML decisions, and the LLM is not a decision-maker. Agent 3 remains deterministic; the LLM only rewrites the `reason` text.
+
+A `POST /analyze` request flows like this:
+
+```text
+Browser / API client
+        |
+        | POST /analyze
+        v
+Coordinator
+        |
+        | POST /predict {text, title}
+        v
+Agent 1 -> {fake_news_probability, predicted_label}
+        |
+        | POST /predict {user_id, tweets}
+        v
+Agent 2 -> {user_id, bot_probability, predicted_label}
+        |
+        | POST /decide {user_id, agent_1, agent_2}
+        v
+Agent 3 -> {user_id, final_risk_probability, decision, reason, evidence, llm_status}
+        |
+        | optional LLM call from Agent 3 only
+        v
+Coordinator combines all three agent outputs into AnalyzeResponse
+```
+
+Internal URLs are fixed by Compose:
+
+```text
+http://agent1:8001
+http://agent2:8002
+http://agent3:8003
+http://llm:11434/v1
+```
+
+Only the coordinator is published to the host on port `8000`. Agent services are reachable only inside the Docker network. Validation errors are returned as `422`; agent timeouts become `504`; unavailable agents or invalid agent responses become `502`.
+
 ## Repository Structure
 
 ```text
