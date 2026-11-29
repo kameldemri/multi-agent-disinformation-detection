@@ -1,5 +1,11 @@
 # Dataset: Fake News Detection (Agent 1)
 
+> Current implementation note: this dataset is used by the committed Agent 1
+> artifact. `agents/agent1_naive_bayes/src/preprocess.py` points training to
+> `data/raw/fake_news/`, and `src/train.py` writes
+> `models/nb_fake_news.joblib`. The older Cresci-based text plan described in
+> the historical notes was not the training source for that artifact.
+
 ## 1. Source
 - Kaggle: "Fake News Detection" by Bhavik Jikadara, https://www.kaggle.com/datasets/bhavikjikadara/fake-news-detection
 - License: CC BY 4.0
@@ -32,32 +38,41 @@
 - Duplicates and empty texts.
 - Source signature ("CITY (Reuters) -") that reveals the class.
 - `subject` and `date` are unreliable features.
+## 7. Implemented text preprocessing
 
-## 7. Proposed text preprocessing (proposal, not applied; to be agreed with the team)
-- Drop empty texts and duplicates.
-- Handle the "Reuters" signature (remove it, or compare results with and without it).
-- Do not use `subject` or `date` as features.
-- Lowercase, remove URLs, digits and punctuation; vectorize with word counts or TF-IDF.
-- Split train/test before training, with the same ratio for both classes.
-- Fix tokenization: keep apostrophes or drop single-letter tokens, to remove artifacts like `s`, `t`, `u`.
+The committed pipeline in `agents/agent1_naive_bayes/src/` applies the following:
+
+- Drop texts with fewer than 10 words, texts appearing with both labels, and
+  duplicate normalized texts.
+- Remove Reuters/city prefixes, Reuters credits, URLs, media credits, Facebook
+  embed fragments, and other source signatures.
+- Normalize apostrophes, expand contractions, map `U.S.` to `usa`, lowercase,
+  and keep alphabetic characters only.
+- Use title plus text; do not use `subject` or `date` as features.
+- Split approximately 70/15/15 with stratification and title-based grouping so
+  near-duplicate titles stay in the same split.
+- Vectorize with word counts or TF-IDF using tokens of at least three letters;
+  optional English stopwords and bigrams are selected on validation data.
 
 ## 8. Suitability and limitations
 - Suitable for a first Naive Bayes baseline (text column, two balanced classes).
 - Limits: news articles, not short social-media posts; the model may learn the source or style instead of the truth.
 
-## 9. Suitability and Decision
+## 9. Current implementation decision
 
-### Why the Fake News dataset does not fit the Agent 1 task as specified
+- This dataset **is used** by the committed Agent 1 artifact. The service returns
+  `fake_news_probability`, not a spam probability for tweets.
+- `agents/agent1_naive_bayes/src/preprocess.py` sets `RAW_DIR` to
+  `data/raw/fake_news/`; `src/train.py` reads `fake.csv` and `true.csv` and saves
+  the bundle to `models/nb_fake_news.joblib`.
+- Earlier notes proposed using Cresci-2017 for a per-tweet spam view. That was a
+  planning proposal and is not the source of the committed artifact.
+- Cresci-2017 is used by Agent 2 for temporal bot-behaviour analysis.
+- Twitter Bot Detection (Goyal) is not used: its `Bot Label` is account-level and
+  each account has a single tweet, so it does not provide per-account tweet
+  history.
 
-Agent 1 is a lexical spam filter, but this dataset has no spam labels (only fake vs. true articles), so a spam filter can be neither trained nor evaluated on it. 
-Secondary limits: long news articles instead of short posts, and source bias ("Reuters" in 99.8% of true vs. 1.3% of fake articles; `subject` and `date` unreliable).
-
-### Why the Twitter Bot Detection (Goyal) dataset is not used for Agent 1
-
-Its `Bot Label` describes accounts, not messages, and according to the Agent 2 EDA each account appears only once, with a single tweet. It therefore provides no spam-specific labels and no per-account tweet history.
-
-### Decision
-
-- The Fake News dataset is **not used** for Agent 1.
-- Agent 1 is to be trained on **Cresci-2017** (Kaggle copy: hashemalsalmi/cresci-2017), a Twitter dataset of genuine accounts and spambot accounts with their tweets.
+The main limitation remains that the model learns fake-versus-true article
+style, including source signatures such as Reuters, rather than short-form
+social-media spam. The cleaning and ablation notes above document that risk.
 

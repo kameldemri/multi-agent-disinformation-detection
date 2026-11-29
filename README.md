@@ -31,11 +31,13 @@ Agent 3 uses only `fake_news_probability` and `bot_probability` for its decision
 
 ## Runtime Communication
 
-The three logical roles are separate:
+Runtime roles are separate services:
 
 | Part | Docker service | Role |
 |---|---|---|
 | Coordinator | `coordinator` | Public API, validation, orchestration, response aggregation |
+| Agent 1 | `agent1` | Fake-news content scoring from article text and title |
+| Agent 2 | `agent2` | Bot-like temporal scoring from account tweet history |
 | Agent 3 | `agent3` | Deterministic final decision and risk calculation |
 | LLM | optional `llm` container or hosted API | Optional explanation writer called only by Agent 3 |
 
@@ -76,7 +78,7 @@ http://agent3:8003
 http://llm:11434/v1
 ```
 
-Only the coordinator is published to the host on port `8000`. Agent services are reachable only inside the Docker network. Validation errors are returned as `422`; agent timeouts become `504`; unavailable agents or invalid agent responses become `502`.
+Only the coordinator is published to the host on port `8000`. Agent services are reachable only inside the Docker network. Validation errors are returned as `422`; agent timeouts return `504`; unavailable agents, non-200 agent responses, invalid agent JSON, or invalid response shapes return `502`.
 
 ## Repository Structure
 
@@ -84,6 +86,7 @@ Only the coordinator is published to the host on port `8000`. Agent services are
 agents/
     agent1_naive_bayes/
     agent2_rnn/
+    agent3_logistic_regression/  # legacy experiment; not used by runtime
 data/
     raw/
     processed/
@@ -99,7 +102,7 @@ tests/
 web/
 ```
 
-- `agents/`: Trained model code and artifacts.
+- `agents/`: Model code and artifacts. `agent1_naive_bayes/` and `agent2_rnn/` back the running services; `agent3_logistic_regression/` is a legacy experiment, not the runtime Agent 3.
 - `data/`: Dataset instructions, processed features, and small sample files.
 - `docs/`: Project documentation and informal worklog.
 - `services/`: FastAPI services for agents and coordination.
@@ -109,14 +112,21 @@ web/
 
 ## Datasets
 
-The project uses the following datasets as its initial data sources:
+The committed inference artifacts use the following datasets:
 
-- **Twitter Bot Detection Dataset** — for investigating automated account behavior.
-- **Fake News Detection Dataset** — for investigating potentially misleading content.
+- **Fake News Detection Dataset** — used to train the Naive Bayes content model in
+  `agents/agent1_naive_bayes/models/nb_fake_news.joblib`. The training pipeline reads
+  `data/raw/fake_news/fake.csv` and `true.csv`.
+- **Cresci-2017** — used for Agent 2 temporal behaviour analysis and the committed
+  BiGRU artifact. Account labels come from `genuine_accounts/` and
+  `social_spambots/`.
 
-Dataset preparation, suitability, and the availability of the labels required for each task will be documented before model training begins.
+The **Twitter Bot Detection Dataset** was inspected but is not used by the deployed
+Agent 2 because it does not provide the per-account tweet history required by the
+temporal model. Cresci text-view EDA was exploratory; the current Agent 1 artifact
+is trained on Fake News Detection.
 
-See [`docs/dataset-notes.md`](docs/dataset-notes.md) for further details.
+See [`docs/dataset-notes.md`](docs/dataset-notes.md) for the dataset map.
 
 ## Development Workflow
 
@@ -197,7 +207,7 @@ It should report Python 3.12.x.
 
 ## Docker Quickstart
 
-Everything needed to run the app is Dockerized: runtime dependencies, trained model artifacts, FastAPI services, and the browser UI. Docker Compose builds one application image and starts four containers by default. The optional `llm` profile adds Ollama as a fifth service. On a fresh PC, the first build needs internet access to pull Docker images and install dependencies; after that, the default stack runs offline.
+Everything needed to run the app is Dockerized: runtime dependencies, trained model artifacts, FastAPI services, and the browser UI. Docker Compose builds one application image and starts four containers by default: `agent1`, `agent2`, `agent3`, and `coordinator`. The optional `llm` profile adds two services: `llm` (Ollama server) and `llm-setup` (one-shot model pull). On a fresh PC, the first build needs internet access to pull Docker images and install dependencies; after that, the default stack runs offline.
 
 ### Linux
 
@@ -429,7 +439,7 @@ After starting the stack, open:
 http://127.0.0.1:8000/
 ```
 
-The UI submits to the same `POST /analyze` endpoint used by API clients. Enter text, an optional title, a user ID, and at least three ISO-8601 tweet timestamps, one per line. The **Use sample** button fills a ready-to-run example.
+The UI submits to the same `POST /analyze` endpoint used by API clients. Enter text, an optional title, a user ID, and at least three tweet timestamps, one per line. Each timestamp must include timezone information; ISO-8601 with timezone (for example, `2026-11-20T10:30:00Z`) is recommended. The backend also accepts Twitter timestamp format. Timezone-naive timestamps are rejected with `422`. The **Use sample** button fills a ready-to-run example.
 
 The result panel shows the final decision, final/content/behavior risk, agent labels, the explanation, the LLM status, and the raw JSON response. It works with offline mode, BYO API key mode, and the optional local LLM profile.
 
@@ -442,6 +452,15 @@ POST /analyze
 ```
 
 It accepts one text sample and one account's temporal tweet data, then returns Agent 1, Agent 2, and Agent 3 outputs. Article-only and account-only public flows are not supported.
+
+Request constraints enforced by the implementation:
+
+- `text` is required and must be non-empty after trimming.
+- `title` is optional and defaults to an empty string.
+- `account.user_id` is required.
+- `account.tweets` must contain at least three tweet objects.
+- Each tweet needs `tweet_id` and a timezone-aware `created_at`.
+- Invalid requests return `422`.
 
 ## Data and Model Artifacts
 

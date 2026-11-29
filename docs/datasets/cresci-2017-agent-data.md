@@ -4,6 +4,10 @@ This is the practical companion to the [full Cresci-2017 EDA](cresci-2017.md). I
 only division done in this phase: **which view of the same data each agent needs**. We do not
 create train/validation/test files here; the teammates doing the modelling own that step.
 
+> Historical EDA note: Cresci-2017 is used by the deployed Agent 2 temporal model.
+> The committed Agent 1 artifact is trained on Fake News Detection, so the Agent 1
+> text view below is exploratory rather than the current training pipeline.
+
 ## 1. Same raw data, different views
 
 Both agents read the same four raw files:
@@ -21,16 +25,19 @@ focuses on the columns relevant to that agent.
 
 | Agent | Notebook | Unit | Columns / signals used | Label |
 |---|---|---|---|---|
-| Agent 1 — Naive Bayes | `agents/agent1_naive_bayes/analysis/eda_cresci_text.ipynb` | one tweet | `text` only; char/word length, duplicate text, hashtags/mentions/URLs, script, word/hashtag frequencies | account label (0/1) inherited from the tweet's user |
+| Agent 1 — text EDA only | `agents/agent1_naive_bayes/analysis/eda_cresci_text.ipynb` | one tweet | exploratory text view; not used by the committed Agent 1 artifact | account label (0/1) inherited from the tweet's user |
 | Agent 2 — RNN | `agents/agent2_rnn/analysis/eda_cresci_timing_user.ipynb` | one ordered tweet sequence per user | `user_id` for grouping, `created_at` for ordering; tweets/user, inter-tweet gaps, hour/day, user metadata | account label (0/1) |
-| Agent 3 — combined | no separate EDA notebook yet | one user | text evidence + timing/user evidence together | account label (0/1) |
+| Agent 3 — runtime policy | no training dataset | evidence object | combines Agent 1 and Agent 2 probabilities deterministically | `BAN` or `MODERATION` |
 | Shared checks | overview + both agent notebooks | dataset-level | integrity, join, class balance, leakage audit, `test_set_*` audit | — |
 
-## 3. Agent 1: text / spam-or-not-spam view
+## 3. Agent 1: historical text / spam-or-not-spam view
 
-**What the model sees:** one row = one tweet with its text, labelled by the account that posted it
-(genuine → 0, spambot → 1). Use `text` as the input; derive token/character features from it.
-Do not feed IDs, source, time, metadata or `test_set_*` columns.
+This section records the exploratory Cresci text view. The deployed Agent 1 model is
+trained on Fake News Detection article text, not on these tweets.
+
+**What the exploratory view considered:** one row = one tweet with its text, labelled by the
+account that posted it (genuine → 0, spambot → 1). The intended input was `text`, with
+token/character features. IDs, source, time, metadata and `test_set_*` columns were excluded.
 
 Evidence from the EDA:
 

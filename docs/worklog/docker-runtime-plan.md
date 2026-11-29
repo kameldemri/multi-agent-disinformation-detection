@@ -6,6 +6,10 @@ Depends on: phase 06
 
 Status: merged into `main` at `3ccc516`; pushed
 
+> Historical phase scope: the default stack still uses one image and four
+> application containers. The later `infra/local-llm` phase added the optional
+> `llm` and `llm-setup` services under the `llm` Compose profile.
+
 ## Goal
 
 Make the whole stack run anywhere with Docker Compose.

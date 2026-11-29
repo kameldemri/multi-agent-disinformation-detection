@@ -2,6 +2,11 @@
 
 Last updated: 2026-11-28
 
+> Historical snapshot from the local-LLM/web-UI phase. It is kept for context, not
+> as the current runtime source of truth. Use the root `README.md` and
+> `docs/architecture.md` for implemented behavior. Git hashes below describe that
+> phase, not the current HEAD.
+
 ## Objective
 
 Build a final system with three distinct agent responsibilities:
@@ -17,8 +22,8 @@ Then expose everything through a coordination layer and Dockerize it so it runs 
 - Base `main` commit: `cf8d8259ee52b07c0f1b6fa210dd0517b5f4a6b3`.
 - Base `main` message: `fix(deps): declare joblib and torch requirements`.
 - Planning branch: `plan/agent3-decision-layer`.
-- Current branch: `infra/local-llm`.
-- Final merged/pushed `main` commit: `3ccc516`.
+- Active branch at this snapshot: `infra/local-llm`.
+- Final merged/pushed `main` commit at this earlier point: `3ccc516`.
 - Planning docs and all implementation phases through E2E validation are merged into `main` and pushed.
 - Documentation-only work is folded into the planning branch; no throwaway phase branch.
 - Implementation phases get professional branches such as `feat/agent1-service`.
@@ -497,8 +502,8 @@ Verified:
 
 ## Final State
 
-`main` is at `608e740`; `origin/main`, `origin/infra/local-llm`, and `origin/feat/web-ui` were verified after push. Docker run instructions for Linux and Windows are in `README.md`, including fresh-PC prerequisites, first-build internet access, `docker compose ps`, port override, the optional host requirement for E2E validation, local LLM activation, BYO API-key setup, native Python no-Docker run path, and the detailed coordinator/agent/LLM communication flow.
+At the end of this snapshot, `main` was at `608e740`; `origin/main`, `origin/infra/local-llm`, and `origin/feat/web-ui` were verified after push. Docker run instructions for Linux and Windows are in `README.md`, including fresh-PC prerequisites, first-build internet access, `docker compose ps`, port override, the optional host requirement for E2E validation, local LLM activation, BYO API-key setup, native Python no-Docker run path, and the detailed coordinator/agent/LLM communication flow.
 
-## Current Next Action
+## Next Action at Snapshot
 
 None. The implementation is complete, merged into `main`, and pushed.

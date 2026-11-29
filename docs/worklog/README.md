@@ -2,6 +2,11 @@
 
 This folder is an informal working log, not official product documentation.
 
+> Historical snapshot: the phase plans below record how the current code was
+> produced. They are not the current-state source of truth. For implemented
+> behavior, use [`../architecture.md`](../architecture.md) and the root
+> [`README.md`](../../README.md).
+
 Its purpose is to preserve enough context for another agent, or for us after context loss, to continue the project safely.
 
 ## Rules
@@ -17,14 +22,16 @@ Its purpose is to preserve enough context for another agent, or for us after con
 - Commit every worklog update with the phase work.
 - If remote push fails because of GitHub credentials, ask the user to push manually.
 
-## Current Base
+## Historical Base
+
+These values describe the worklog snapshot, not the current repository HEAD.
 
 - Base branch before planning: `main`
 - Base commit: `cf8d8259ee52b07c0f1b6fa210dd0517b5f4a6b3`
 - Planning branch: `plan/agent3-decision-layer`
-- Current active branch: `main`
-- Final merged `main` commit: `608e740`.
-- Planning and all earlier implementation phases are merged into `main` and pushed.
+- Active branch at snapshot: `main`
+- Final merged `main` commit at snapshot: `608e740`.
+- Planning and implementation phases through Web UI were merged into `main` at that snapshot.
 
 ## Phase Status
 
@@ -38,12 +45,13 @@ Its purpose is to preserve enough context for another agent, or for us after con
 | Coordinator API | `feat/coordinator-api` | merged into `main`; pushed |
 | Docker runtime | `infra/docker-runtime` | merged into `main`; pushed |
 | End-to-end validation | `test/agent3-e2e-validation` | merged into `main`; pushed |
-| Local LLM | `infra/local-llm` | merged into `main` at `608e740`; pushed |
-| Web UI | `feat/web-ui` | merged into `main` at `608e740`; pushed |
+| Local LLM | `infra/local-llm` | merged into `main` at snapshot; pushed |
+| Web UI | `feat/web-ui` | merged into `main` at snapshot; pushed |
 
 ## Core Files
 
-- `current-state.md`: living snapshot of decisions, state, contracts, and next action.
+- `current-state.md`: historical snapshot of decisions, state, contracts, and next action.
+- Current runtime contracts live in [`../architecture.md`](../architecture.md).
 - `agent3-decision-layer-plan.md`: complete implementation plan.
 - `agent3-contracts.md`: frozen contracts from planning.
 - `agent1-service-plan.md`, `agent2-service-plan.md`, `agent3-policy-plan.md`, `agent3-llm-explainer-plan.md`, `coordinator-api-plan.md`, `docker-runtime-plan.md`, `e2e-validation-plan.md`, `local-llm-plan.md`, `web-ui-plan.md`: per-phase plans.

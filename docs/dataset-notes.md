@@ -7,9 +7,9 @@ Per-dataset EDA lives under [`docs/datasets/`](datasets/).
 
 | Dataset | Raw location | Task / label source | Status | Details |
 |---|---|---|---|---|
-| Cresci-2017 | `data/raw/cresci_2017/` | Folder-derived: `genuine_accounts` = 0, `social_spambots` = 1 | EDA complete; not used for headline fake-news results | [Dataset EDA](datasets/cresci-2017.md) · [Agent data views](datasets/cresci-2017-agent-data.md) |
-| Fake News Detection | `data/raw/fake_news/` | File-derived: fake / true articles | EDA complete; main content dataset | [Dataset EDA](datasets/fake-news.md) |
-| Twitter Bot Detection | `data/raw/twitter_bot_detection/` | TODO: confirm | Not yet inspected | [Notes](datasets/twitter-bot.md) (empty) |
+| Cresci-2017 | `data/raw/cresci_2017/` | Folder-derived: `genuine_accounts` = 0, `social_spambots` = 1 | EDA complete; used by the Agent 2 temporal model | [Dataset EDA](datasets/cresci-2017.md) · [Agent data views](datasets/cresci-2017-agent-data.md) |
+| Fake News Detection | `data/raw/fake_news/` | File-derived: fake / true articles | EDA complete; used to train the committed Agent 1 artifact | [Dataset EDA](datasets/fake-news.md) |
+| Twitter Bot Detection | `data/raw/twitter_bot_detection/` | Account-level bot label | Inspected; not used by deployed Agent 2 | [Notes](datasets/twitter-bot.md) |
 
 All raw CSVs are gitignored. Cresci-2017 can be downloaded from
 https://www.kaggle.com/datasets/hashemalsalmi/cresci-2017 and must keep the folder names
@@ -29,17 +29,21 @@ https://www.kaggle.com/datasets/hashemalsalmi/cresci-2017 and must keep the fold
   [text](../agents/agent1_naive_bayes/analysis/eda_cresci_text.ipynb),
   [timing/user](../agents/agent2_rnn/analysis/eda_cresci_timing_user.ipynb).
 
-## 3. Which agent uses which data
+## 3. Which agent uses which data in the running system
 
-This is the only division done in this phase, and it is a **column/view split, not a row split**:
+- Agent 1 (Naive Bayes): Fake News Detection article text and title. The committed
+  artifact is `agents/agent1_naive_bayes/models/nb_fake_news.joblib`, trained by
+  `agents/agent1_naive_bayes/src/train.py` from `fake.csv` and `true.csv`.
+- Agent 2 (BiGRU): Cresci-2017 temporal sequences, one ordered tweet sequence per
+  user with gaps, hour/day, and tweet-count features. Labels come from the account
+  folder.
+- Agent 3: no training dataset. The runtime service combines Agent 1 and Agent 2
+  probabilities with a deterministic policy.
 
-- Agent 1 (Naive Bayes): one tweet → `text` only, labelled spam (1) or not spam (0) by its user.
-- Agent 2 (RNN): one ordered tweet sequence per user → `created_at` ordering, gaps, hour/day,
-  tweets-per-user, labelled by the account.
-- Agent 3: combined user-level view; no separate EDA notebook yet.
-- Both agents read the same raw CSVs and the same shared checks (integrity, balance, leakage,
-  `test_set_*` audit). See [Cresci-2017 agent data views](datasets/cresci-2017-agent-data.md).
-- `test_set_1` / `test_set_2` are only audited as leakage columns.
+The Cresci text EDA remains a historical exploratory view; it is not the training
+source of the committed Agent 1 artifact. See
+[Cresci-2017 agent data views](datasets/cresci-2017-agent-data.md) for that EDA and
+its leakage constraints, which still apply to Agent 2.
 
 ## 4. Handoff boundary
 
@@ -59,7 +63,8 @@ and account for the repeated spambot text.
 
 ## 6. Open items
 
-- Dataset license/version for Cresci-2017: TODO: confirm from the Kaggle page.
-- Twitter Bot Detection dataset source, labels and EDA: TODO: confirm.
+- Dataset license/version for Cresci-2017 still needs confirmation from the Kaggle page.
+- Twitter Bot Detection was inspected but is not used by the deployed Agent 2 because it
+  does not provide per-account temporal history.
 
-Date: 2026-11-22.
+Date: 2026-11-29.
